@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mingled
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-mingled_dev}
+      POSTGRES_DB: mingled_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - mingled-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mingled -d mingled_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  mingled-postgres:

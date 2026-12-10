@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+target/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets and generated Java output
+.env
+.env.*
+!.env.example
+backend/**/target/
+frontend/.angular/

@@ -1,0 +1,229 @@
+@if (auth.account()) {
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Mingled home">
+      <span class="brand-mark"><i class="bi bi-heart-fill"></i></span>
+      <span>mingled<span class="brand-period">.</span></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#discover"><i class="bi bi-compass"></i> Discover</a>
+      <a class="nav-link" href="#likes"><i class="bi bi-heart"></i> Likes <span class="nav-count">{{ likedIds().size }}</span></a>
+      <a class="nav-link" href="#messages"><i class="bi bi-chat-dots"></i> Chats</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-button notification-button" type="button" aria-label="Notifications">
+        <i class="bi bi-bell"></i><span class="notification-dot"></span>
+      </button>
+      <button class="profile-menu" type="button" [attr.aria-label]="'Signed in as ' + auth.account()?.displayName + '. Sign out'" title="Sign out" (click)="signOut()">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=85" alt="">
+        <span class="profile-menu-name">{{ auth.account()?.displayName }}</span>
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </header>
+
+  <main id="discover" class="page-content">
+    <section class="welcome-row">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-sparkle">✳</span> YOUR NEXT CHAPTER STARTS HERE</p>
+        <h1>A little less swipe.<br><span>A lot more spark.</span></h1>
+        <p class="welcome-copy">Meet people who feel like your kind of people.</p>
+      </div>
+      <div class="daily-note">
+        <span class="note-icon"><i class="bi bi-stars"></i></span>
+        <span><strong>Your daily reminder</strong><small>Good things happen when you show up as you.</small></span>
+      </div>
+    </section>
+
+    <section class="discovery-layout" aria-label="Discover people">
+      <div class="discovery-main">
+        <div class="section-heading">
+          <div>
+            <h2>Your kind of people <span class="result-count">{{ visibleProfiles().length }}</span></h2>
+            <p>Thoughtful connections, picked just for you.</p>
+          </div>
+          <label class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" placeholder="Search interests, places..." (input)="updateSearch($event)">
+            <kbd>⌘ K</kbd>
+          </label>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter profiles">
+          <button type="button" class="filter-chip" [class.selected]="filter() === 'all'" (click)="setFilter('all')">
+            <i class="bi bi-grid"></i> All people
+          </button>
+          <button type="button" class="filter-chip" [class.selected]="filter() === 'online'" (click)="setFilter('online')">
+            <span class="online-pulse"></span> Online now
+          </button>
+          <button type="button" class="filter-chip" [class.selected]="filter() === 'nearby'" (click)="setFilter('nearby')">
+            <i class="bi bi-geo-alt"></i> Nearby
+          </button>
+          <span class="filter-divider"></span>
+          <span class="filter-caption"><i class="bi bi-sliders2"></i> Your preferences</span>
+        </div>
+
+        @if (loading()) {
+          <div class="state-card loading-state" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>Finding your people...</span>
+          </div>
+        } @else if (error()) {
+          <div class="state-card error-state" role="alert">
+            <i class="bi bi-cloud-slash"></i>
+            <strong>We hit a little snag</strong>
+            <span>{{ error() }}</span>
+            <button type="button" class="retry-button" (click)="loadProfiles()">Try again</button>
+          </div>
+        } @else if (visibleProfiles().length) {
+          <div class="profile-grid">
+            @for (person of visibleProfiles(); track person.id) {
+              <article class="person-card">
+                <div class="person-photo-wrap">
+                  <img class="person-photo" [src]="person.imageUrl" [alt]="person.name" loading="lazy">
+                  <span class="compatibility-pill"><i class="bi bi-stars"></i> {{ person.compatibility }}% your vibe</span>
+                  @if (person.online) {
+                    <span class="online-label"><span class="online-pulse"></span> Online</span>
+                  }
+                  <button class="save-button" type="button" [attr.aria-label]="'Like ' + person.name" [class.saved]="isLiked(person.id)" (click)="like(person)" [disabled]="isLiked(person.id)">
+                    <i [class]="isLiked(person.id) ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+                  </button>
+                </div>
+                <div class="person-details">
+                  <div class="person-title-row">
+                    <h3>{{ person.name }}, {{ person.age }}</h3>
+                    @if (person.verified) {
+                      <i class="bi bi-patch-check-fill verified-icon" aria-label="Verified profile"></i>
+                    }
+                    <span class="distance"><i class="bi bi-geo-alt"></i> {{ person.distance }} mi</span>
+                  </div>
+                  <p class="person-subtitle">{{ person.occupation }} <span>·</span> {{ person.city }}</p>
+                  <p class="person-bio">{{ person.bio }}</p>
+                  <div class="interest-list">
+                    @for (interest of person.interests.slice(0, 3); track interest) {
+                      <span class="interest-tag">{{ interest }}</span>
+                    }
+                  </div>
+                  <div class="card-actions">
+                    <button class="pass-button" type="button" (click)="pass(person)"><i class="bi bi-x-lg"></i> Pass</button>
+                    <button class="connect-button" type="button" (click)="like(person)" [disabled]="isLiked(person.id)">
+                      <i [class]="isLiked(person.id) ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+                      {{ isLiked(person.id) ? 'Liked' : 'Say hello' }}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="state-card empty-state">
+            <span class="empty-heart"><i class="bi bi-heart"></i></span>
+            <strong>No one here just yet</strong>
+            <span>Try another filter or search to meet more lovely people.</span>
+            <button type="button" class="retry-button" (click)="setFilter('all'); search.set('')">Clear filters</button>
+          </div>
+        }
+      </div>
+
+      <aside class="right-rail">
+        <section class="daily-match-card">
+          <div class="rail-section-heading">
+            <span class="rail-icon"><i class="bi bi-stars"></i></span>
+            <span><strong>Today’s little nudge</strong><small>A note from Mingled</small></span>
+            <i class="bi bi-three-dots"></i>
+          </div>
+          <div class="nudge-illustration" aria-hidden="true">
+            <span class="nudge-sun"></span>
+            <i class="bi bi-chat-heart-fill nudge-chat"></i>
+            <i class="bi bi-sparkle nudge-sparkle one"></i>
+            <i class="bi bi-sparkle nudge-sparkle two"></i>
+          </div>
+          <p class="nudge-quote">“The best connections start with being a little curious.”</p>
+          <p class="nudge-caption">Ask someone about the thing that makes them lose track of time.</p>
+          <button type="button" class="prompt-button" (click)="showNotice('Try asking: what could you talk about for hours?')">
+            Try a conversation starter <i class="bi bi-arrow-up-right"></i>
+          </button>
+        </section>
+
+        <section class="likes-card" id="likes">
+          <div class="rail-section-heading">
+            <span class="likes-icon"><i class="bi bi-heart-fill"></i></span>
+            <span><strong>Your likes</strong><small>Good vibes you’ve sent</small></span>
+            <span class="likes-total">{{ likedIds().size }}</span>
+          </div>
+          @if (likedIds().size) {
+            <div class="liked-people">
+              @for (person of profiles(); track person.id) {
+                @if (isLiked(person.id)) {
+                  <img [src]="person.imageUrl" [alt]="person.name" [title]="person.name">
+                }
+              }
+            </div>
+            <p class="likes-footnote">Your thoughtful hello is out there ✨</p>
+          } @else {
+            <p class="likes-empty">A little appreciation goes a long way. Say hello to someone who catches your eye.</p>
+          }
+        </section>
+
+        <div class="privacy-note"><i class="bi bi-shield-check"></i><span>Your space, your pace.<br><a href="#safety">Explore our safety promise</a></span></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span>Made for meaningful moments <i class="bi bi-heart-fill"></i></span>
+    <span>© 2026 Mingled</span>
+  </footer>
+
+  @if (notice()) {
+    <div class="toast-message" role="status"><i class="bi bi-heart-fill"></i>{{ notice() }}</div>
+  }
+</div>
+} @else {
+  <main class="auth-page">
+    <a class="brand auth-brand" href="/" aria-label="Mingled home">
+      <span class="brand-mark"><i class="bi bi-heart-fill"></i></span>
+      <span>mingled<span class="brand-period">.</span></span>
+    </a>
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <p class="eyebrow"><span class="eyebrow-sparkle">✳</span> YOUR NEXT CHAPTER STARTS HERE</p>
+      <h1 id="auth-heading">{{ authMode() === 'signin' ? 'Welcome back.' : 'Make room for a spark.' }}</h1>
+      <p class="auth-copy">{{ authMode() === 'signin' ? 'Sign in to find your kind of people.' : 'Create an account to start meeting people.' }}</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button type="button" role="tab" [attr.aria-selected]="authMode() === 'signin'" [class.active]="authMode() === 'signin'" (click)="setAuthMode('signin')">Sign in</button>
+        <button type="button" role="tab" [attr.aria-selected]="authMode() === 'signup'" [class.active]="authMode() === 'signup'" (click)="setAuthMode('signup')">Create account</button>
+      </div>
+
+      <form class="auth-form" (submit)="submitAuth($event)">
+        @if (authMode() === 'signup') {
+          <label for="display-name">Your name</label>
+          <input id="display-name" name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="80" [(ngModel)]="displayName" placeholder="How should we call you?">
+        }
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="320" [(ngModel)]="email" placeholder="you@example.com">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" [attr.autocomplete]="authMode() === 'signin' ? 'current-password' : 'new-password'" required [attr.minlength]="authMode() === 'signup' ? 12 : null" maxlength="72" [(ngModel)]="password" placeholder="{{ authMode() === 'signup' ? 'At least 12 characters' : 'Your password' }}">
+        @if (authMode() === 'signup') {
+          <label for="confirm-password">Confirm password</label>
+          <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="72" [(ngModel)]="confirmPassword" placeholder="Enter your password again">
+          <p class="auth-hint">Use a passphrase with at least 12 characters.</p>
+        }
+        @if (authError()) {
+          <p class="auth-error" role="alert"><i class="bi bi-exclamation-circle"></i> {{ authError() }}</p>
+        }
+        <button class="auth-submit" type="submit" [disabled]="authBusy()">
+          @if (authBusy()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+          {{ authBusy() ? 'Please wait…' : authMode() === 'signin' ? 'Sign in' : 'Create account' }}
+          @if (!authBusy()) { <i class="bi bi-arrow-right"></i> }
+        </button>
+      </form>
+      <p class="auth-security"><i class="bi bi-shield-check"></i> Passwords are securely hashed before storage.</p>
+    </section>
+    <p class="auth-footer">Made for meaningful moments <i class="bi bi-heart-fill"></i></p>
+  </main>
+}
+
+
